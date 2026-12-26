@@ -1,0 +1,2 @@
+{"name":"twiggy-genie","type":"module","scripts":{"start":"node src/server.js","eval":"node eval.js"},
+"dependencies":{"@modelcontextprotocol/sdk":"^1.12.0","express":"^4.21.0","zod":"^3.25.0"}}

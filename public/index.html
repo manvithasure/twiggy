@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
+<style>:root{color-scheme:light dark;--a:#5b2a86}body{font:16px/1.5 system-ui;margin:auto;max-width:900px;padding:16px}h1{color:var(--a)}@media(prefers-color-scheme:dark){:root{--a:#c9a2ee}}
+input,select,button{font:inherit;padding:8px;margin:3px}main{display:flex;flex-wrap:wrap;gap:24px}#log{flex:2 1 320px}aside{flex:1 1 220px;border-left:3px solid var(--a);padding-left:12px}p{white-space:pre-wrap}.t{font-size:13px;opacity:.7}[hidden]{display:none}</style>
+<h1>Twiggy Genie</h1>
+<div id="auth"><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (8+)"><br>
+<select id="diet"><option>veg<option>jain<option>eggetarian<option>nonveg</select><input id="allergens" placeholder="Allergens, comma separated"><input id="city" placeholder="City"><input id="address" placeholder="Address"><input id="budget" type="number" value="500"><br>
+<button onclick="enter('signup')">Sign up</button><button onclick="enter('login')">Log in</button></div>
+<main id="app" hidden><div id="log"><form onsubmit="chat(event)"><input id="msg" placeholder="Something spicy under ₹300" size="32"><button>Send</button></form></div><aside><h2>Cart</h2><p id="cart">Your cart is empty.</p><p id="order"></p></aside></main>
+<script>
+let token,orderId;const $=i=>document.getElementById(i),H=()=>({'Content-Type':'application/json',Authorization:'Bearer '+token});
+function add(t,c){const p=document.createElement('p');p.textContent=t;p.className=c||'';$('log').insertBefore(p,$('log').lastElementChild)}
+async function enter(k){const b={};['email','password','diet','allergens','city','address','budget'].forEach(i=>b[i]=$(i).value);
+ const j=await(await fetch('/api/'+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+ if(!j.token)return alert(j.error);token=j.token;$('auth').hidden=true;$('app').hidden=false}
+async function refresh(){const c=await(await fetch('/api/cart',{headers:H()})).json();$('cart').textContent=c.items.length?c.items.map(i=>`${i.qty} × ${i.name}  ₹${i.qty*i.price}`).join('\n')+`\nTotal ₹${c.total}`:'Your cart is empty.'}
+async function chat(e){e.preventDefault();const message=$('msg').value;if(!message)return;$('msg').value='';add('You: '+message);
+ const r=(await fetch('/api/chat',{method:'POST',headers:H(),body:JSON.stringify({message})})).body.getReader(),d=new TextDecoder();let buf='';
+ for(;;){const{value,done}=await r.read();if(done)break;buf+=d.decode(value,{stream:true});const parts=buf.split('\n\n');buf=parts.pop();
+  for(const x of parts){const v=JSON.parse(x.slice(6));if(v.tool){add(`${v.ok?'✓':'✗'} ${v.tool} ${JSON.stringify(v.args)}`,'t');if(v.tool==='place_order'&&v.ok)orderId=JSON.parse(v.result).order_id;refresh()}
+   else if(v.reply||v.error)add('Genie: '+(v.reply||v.error))}}}
+setInterval(async()=>{if(orderId){const o=await(await fetch('/api/orders/'+orderId,{headers:H()})).json();$('order').textContent='Order status: '+o.status}},5000);
+</script>
