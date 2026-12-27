@@ -1,5 +1,6 @@
 import fs from 'fs'; import crypto from 'crypto';
-const load=f=>{const j=JSON.parse(fs.readFileSync(`data/${f}.json`));return Array.isArray(j)?j:j[f]};
+const files={restaurants:new URL('../data/restaurants.json',import.meta.url),dishes:new URL('../data/dishes.json',import.meta.url)};
+const load=f=>{const j=JSON.parse(fs.readFileSync(files[f]));return Array.isArray(j)?j:j[f]};
 const pick=(o,...k)=>k.map(x=>o[x]).find(v=>v!==undefined);
 const yes=v=>[true,1,'true','yes','Yes'].includes(v);
 const list=v=>(Array.isArray(v)?v:String(v??'').split(/[,;|]/)).map(s=>String(s).trim().toLowerCase().replace(/s$/,'')).filter(s=>s&&s!=='none');
