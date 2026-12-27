@@ -1,8 +1,10 @@
-import express from 'express'; import crypto from 'crypto'; import {z} from 'zod';
+import express from 'express'; import crypto from 'crypto'; import fs from 'fs'; import {z} from 'zod';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import * as C from './core.js'; import {agent} from './agent.js';
 const app=express();app.use(express.json({limit:'100kb'}),express.static('public'));
+const page=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+app.get('/',(q,r)=>r.type('html').send(page));
 const accounts={};const hash=(p,s)=>crypto.scryptSync(p,s,32).toString('hex');
 const wrap=f=>async(q,r)=>{try{r.json(await f(q))}catch(e){r.status(400).json({error:e.message})}};
 app.post('/api/eval/token',wrap(q=>({token:C.createUser(q.body).token})));
@@ -35,5 +37,5 @@ app.post('/mcp',auth,async(q,r)=>{const m=mcp(q.user),t=new StreamableHTTPServer
 app.all('/mcp',(q,r)=>r.status(405).end());
 const PORT=process.env.PORT||3000;
 app.post('/api/chat',auth,async(q,r)=>{r.setHeader('Content-Type','text/event-stream');const send=e=>r.write(`data: ${JSON.stringify(e)}\n\n`);
- try{await agent(q.headers.authorization,String(q.body.message),`http://127.0.0.1:${PORT}/mcp`,send)}catch(e){send({error:e.message})}r.end()});
+ try{await agent(q.headers.authorization,String(q.body.message),process.env.VERCEL?`https://${q.get("host")}/mcp`:`http://127.0.0.1:${PORT}/mcp`,send)}catch(e){send({error:e.message})}r.end()});
 app.listen(PORT,()=>console.log('http://localhost:'+PORT));
